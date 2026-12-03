@@ -130,10 +130,19 @@ class TXTValidator(Component):
                 "The text file is empty.",
             )
 
-        if data.get("structure_type") == "plain_text":
+        structure_type = data.get("structure_type")
+
+        if structure_type == "plain_text":
             add(
                 issues, "TXT_SCHEMA_UNRESOLVED", "info",
                 "No reliable record structure was detected.",
+            )
+
+        if structure_type == "fixed_width":
+            add(
+                issues, "TXT_SCHEMA_UNRESOLVED", "info",
+                "Fixed-width records were detected, but field boundaries "
+                "are not extracted.",
             )
 
         if data.get("structure", {}).get("row_width_errors", 0):

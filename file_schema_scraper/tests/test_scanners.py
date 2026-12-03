@@ -102,3 +102,65 @@ def test_plain_txt_has_no_structured_fields(sample_data_dir):
     assert result["format"] == "txt"
     assert result["structure_type"] == "plain_text"
     assert result["fields"] == []
+
+def test_empty_txt_has_no_fields(sample_data_dir):
+    result = UniversalScanner().execute(
+        str(sample_data_dir / "test_empty.txt")
+    )
+
+    assert result["format"] == "txt"
+    assert result["structure_type"] == "plain_text"
+    assert result["fields"] == []
+
+
+def test_csv_missing_values_make_fields_nullable(scenario_dir):
+    result = CSVScanner().execute(str(scenario_dir / "users_nullable.csv"))
+
+    fields = {field["name"]: field for field in result["fields"]}
+
+    assert fields["user_id"]["nullable"] is False
+    assert fields["age"]["nullable"] is True
+    assert fields["city"]["nullable"] is True
+    assert fields["age"]["type"] == "int64"
+
+
+def test_csv_inconsistent_row_widths_are_counted(scenario_dir):
+    result = CSVScanner().execute(
+        str(scenario_dir / "transactions_inconsistent.csv")
+    )
+
+    fields = {field["name"]: field for field in result["fields"]}
+
+    assert result["structure"]["row_width_errors"] == 2
+    assert fields["status"]["nullable"] is True
+    assert fields["amount"]["type"] == "float64"
+
+
+def test_tsv_is_read_through_the_csv_scanner(scenario_dir):
+    result = UniversalScanner().execute(str(scenario_dir / "inventory.tsv"))
+
+    assert result["format"] == "csv"
+    assert result["structure"]["delimiter"] == "\t"
+    assert [field["name"] for field in result["fields"]] == [
+        "item_id", "item_name", "quantity",
+    ]
+
+
+def test_nested_json_keeps_top_level_fields(scenario_dir):
+    result = JSONScanner().execute(str(scenario_dir / "orders_nested.json"))
+
+    fields = {field["name"]: field for field in result["fields"]}
+
+    assert set(fields) == {"order_id", "customer", "total", "discount"}
+    assert fields["discount"]["nullable"] is True
+    assert fields["order_id"]["nullable"] is False
+
+
+def test_ndjson_optional_field_is_nullable(scenario_dir):
+    result = NDJSONScanner().execute(str(scenario_dir / "events_stream.ndjson"))
+
+    fields = {field["name"]: field for field in result["fields"]}
+
+    assert result["num_rows"] == 3
+    assert fields["amount"]["nullable"] is True
+    assert fields["event_id"]["nullable"] is False

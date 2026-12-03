@@ -9,6 +9,7 @@ class BaseAggregator(Component):
         total_files = len(files)
         observed = {}
         coverage = {}
+        optional = set()
         total_rows = sum(
             file.get("num_rows", 0) for file in files
         )
@@ -20,6 +21,8 @@ class BaseAggregator(Component):
                     field.get("observed_types", [field["type"]])
                 )
                 coverage[name] = coverage.get(name, 0) + 1
+                if field.get("nullable"):
+                    optional.add(name)
 
         fields = []
 
@@ -31,7 +34,11 @@ class BaseAggregator(Component):
                 "name": name,
                 "type": promote_types(types),
                 "observed_types": sorted(types),
-                "nullable": count < total_files or "null" in types,
+                "nullable": (
+                    count < total_files
+                    or "null" in types
+                    or name in optional
+                ),
                 "file_coverage_count": count,
                 "file_coverage_ratio": (
                     round(count / total_files, 4)

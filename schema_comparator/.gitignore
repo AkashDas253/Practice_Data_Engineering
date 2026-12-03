@@ -1,31 +1,7 @@
-# Virtual Environments
+__pycache__/
+*.egg-info/
+.pytest_cache/
 venv/
-.venv/
-env/
-ENV/
-
-# Data & Generated Output Artifacts
+*.db
 examples/data/
 output/
-
-# Python Bytecode & Cache
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Testing & Coverage Caches
-.pytest_cache/
-.coverage
-htmlcov/
-
-# Build & Packaging Distribution Artifacts
-build/
-dist/
-*.egg-info/
-.eggs/
-
-# IDE & OS System Files
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db

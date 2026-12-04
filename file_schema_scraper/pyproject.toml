@@ -26,6 +26,6 @@ include = ["file_schema_scraper*"]
 
 [tool.pytest.ini_options]
 minversion = "7.0"
-addopts = "-v --cov=file_schema_scraper"
+addopts = "-v"
 testpaths = ["tests"]
 pythonpath = ["."]

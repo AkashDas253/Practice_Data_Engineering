@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 
 
-def generate_multi_scenario_files():
-    data_dir = Path("examples/data")
+def generate_multi_scenario_files(data_dir="examples/data"):
+    data_dir = Path(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. CSV Variant 1: Basic user schema

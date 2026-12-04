@@ -6,6 +6,11 @@ from file_schema_scraper.validators import (
     TXTValidator,
 )
 
+
+def rules(result):
+    return {issue["rule"] for issue in result["issues"]}
+
+
 def test_schema_validator_detects_duplicate_fields():
     result = SchemaStructureValidator().execute({
         "format": "csv",
@@ -17,10 +22,8 @@ def test_schema_validator_detects_duplicate_fields():
     })
 
     assert result["status"] == "failed"
-    assert any(
-        issue["rule"] == "SCHEMA_DUPLICATE_FIELDS"
-        for issue in result["issues"]
-    )
+    assert "SCHEMA_DUPLICATE_FIELDS" in rules(result)
+
 
 def test_csv_validator_detects_inconsistent_rows():
     result = CSVValidator().execute({
@@ -33,6 +36,7 @@ def test_csv_validator_detects_inconsistent_rows():
 
     assert result["status"] == "warning"
 
+
 def test_json_validator_accepts_object_records():
     result = JSONValidator().execute({
         "num_rows": 2,
@@ -40,6 +44,7 @@ def test_json_validator_accepts_object_records():
     })
 
     assert result["status"] == "passed"
+
 
 def test_ndjson_validator_detects_invalid_lines():
     result = NDJSONValidator().execute({
@@ -50,10 +55,20 @@ def test_ndjson_validator_detects_invalid_lines():
     })
 
     assert result["status"] == "failed"
+    assert "NDJSON_INVALID_LINES" in rules(result)
 
-def test_txt_validator_reports_unresolved_structure(tmp_path):
-    path = tmp_path / "notes.txt"
-    path.write_text("Plain text\n", encoding="utf-8")
+
+def test_ndjson_validator_warns_about_non_object_records():
+    result = NDJSONValidator().execute({
+        "structure": {"invalid_lines": [], "non_object_records": 2},
+    })
+
+    assert result["status"] == "warning"
+    assert "NDJSON_NON_OBJECT_RECORDS" in rules(result)
+
+
+def test_txt_validator_reports_unresolved_structure(write_file):
+    path = write_file("notes.txt", "Plain text\n")
 
     result = TXTValidator().execute({
         "file_path": str(path),
@@ -61,7 +76,44 @@ def test_txt_validator_reports_unresolved_structure(tmp_path):
         "structure": {},
     })
 
-    assert any(
-        issue["rule"] == "TXT_SCHEMA_UNRESOLVED"
-        for issue in result["issues"]
-    )
+    assert "TXT_SCHEMA_UNRESOLVED" in rules(result)
+    assert result["status"] == "passed"
+
+
+def test_txt_validator_reports_unresolved_fixed_width(write_file):
+    path = write_file("accounts.txt", "1001 Alice 00025\n1002 Bob   00030\n")
+
+    result = TXTValidator().execute({
+        "file_path": str(path),
+        "structure_type": "fixed_width",
+        "structure": {},
+    })
+
+    assert "TXT_SCHEMA_UNRESOLVED" in rules(result)
+    assert result["status"] == "passed"
+
+
+def test_txt_validator_warns_about_empty_file(write_file):
+    path = write_file("empty.txt", "")
+
+    result = TXTValidator().execute({
+        "file_path": str(path),
+        "structure_type": "plain_text",
+        "structure": {},
+    })
+
+    assert result["status"] == "warning"
+    assert "TXT_EMPTY_FILE" in rules(result)
+
+
+def test_txt_validator_warns_about_irregular_rows(write_file):
+    path = write_file("rows.txt", "a|b\n1|2|3\n")
+
+    result = TXTValidator().execute({
+        "file_path": str(path),
+        "structure_type": "delimited",
+        "structure": {"row_width_errors": 1},
+    })
+
+    assert result["status"] == "warning"
+    assert "TXT_ROW_WIDTH" in rules(result)

@@ -26,7 +26,7 @@ The project distinguishes between a file format and the structure of the data st
 | CSV | Comma-separated tabular records | Headers, columns, inferred types, row-width checks |
 | JSON | JSON objects and arrays | Keys, nested structures, observed types, optional fields |
 | NDJSON / JSONL | One JSON value per line | Record fields, type variations, invalid-line detection |
-| TXT | Delimiter-separated records, key-value records, plain text | Structure-dependent field extraction and validation |
+| TXT | Delimiter-separated records, key-value records, fixed-width records (detected only), plain text | Structure-dependent field extraction and validation |
 | TSV | Tab-separated records | Tabular field extraction through the CSV scanner |
 
 ### TXT Structure Detection
@@ -50,6 +50,13 @@ id=1;name=alpha;active=true
 id=2;name=beta;active=false
 ```
 
+**Fixed-width records**
+
+```
+1001 Alice      00025
+1002 Benjamin   00030
+```
+
 **Plain text**
 
 ```
@@ -58,7 +65,7 @@ Loading configuration.
 Application ready.
 ```
 
-Delimited records can expose fields and inferred types. Key-value records can expose recurring keys. Plain text may have no meaningful field-level schema, so the appropriate output is structural metadata rather than an invented tabular schema.
+Delimited records can expose fields and inferred types. Key-value records can expose recurring keys. Fixed-width records are detected, but their field boundaries are not extracted, so they are reported with no fields and an unresolved-schema notice. Plain text may have no meaningful field-level schema, so the appropriate output is structural metadata rather than an invented tabular schema.
 
 Detection is heuristic. Ambiguous or irregular files should be validated, and unsupported structures should be reported explicitly.
 
@@ -126,10 +133,12 @@ file_schema_scraper/
 │   └── generate_files.py
 ├── tests/
 │   ├── conftest.py
+│   ├── test_detection.py
 │   ├── test_scanners.py
 │   ├── test_validators.py
 │   ├── test_aggregators.py
 │   ├── test_scraper.py
+│   ├── test_cli.py
 │   └── test_integration.py
 ├── pyproject.toml
 ├── requirements.txt
@@ -153,7 +162,7 @@ file_schema_scraper/
 | Core | `SchemaScraperEngine` | Coordinates scanning, validation, and aggregation |
 | CLI | Click command interface | Exposes pipeline operations through the command line |
 
-Component availability and exact class names should match the installed implementation.
+Run `python -m file_schema_scraper.cli components` to list the registered components.
 
 ## Installation
 
@@ -189,23 +198,39 @@ The generator creates examples such as CSV variants, JSON documents, NDJSON reco
 
 ### 2. Scan input files
 
-Discover formats, extract schemas, and group compatible files into intermediate variants:
+Discover formats, extract schemas, validate them, and group compatible files into variants:
 
 ```
-python -m file_schema_scraper.cli scan --input-dir examples/data --output-dir schemas/intermediate
+python -m file_schema_scraper.cli scan --input-dir examples/data --output-dir schemas
 ```
 
 ### 3. Aggregate schemas
 
-Use the aggregation command supported by the installed CLI implementation.
-
-For a CLI that accepts `--schemas-dir` and `--output`:
+Combine the files of each variant into a master contract. Use the same output directory as the scan:
 
 ```
-python -m file_schema_scraper.cli aggregate --schemas-dir schemas/intermediate --output schemas/master.schema.json
+python -m file_schema_scraper.cli aggregate --output-dir schemas
 ```
 
-The engine should generate master contracts independently for the discovered variants. The actual output paths depend on the implementation.
+`run` performs both steps at once:
+
+```
+python -m file_schema_scraper.cli run --input-dir examples/data --output-dir schemas
+```
+
+The output directory then contains:
+
+```
+schemas/
+├── manifest.schema.json              # variants found, and files that failed to scan
+├── master_manifest.schema.json       # master contracts written by aggregate
+└── <format>/                         # csv, json, ndjson, txt
+    ├── variants/<variant_id>.schema.json
+    ├── master/master_<variant_id>.schema.json
+    └── reports/validation_report.json
+```
+
+Files inside the output directory are never scanned again, even when it is inside the input directory.
 
 ### 4. Inspect generated schemas
 
@@ -253,15 +278,29 @@ pytest --cov=file_schema_scraper --cov-report=term-missing -v
 Run individual test modules:
 
 ```
-pytest -v tests/test_scanners.py
+pytest -v tests/test_detection.py tests/test_scanners.py
 pytest -v tests/test_validators.py
 pytest -v tests/test_aggregators.py
 pytest -v tests/test_scraper.py tests/test_integration.py
+pytest -v tests/test_cli.py
 ```
 
-The test suite covers format detection, field extraction, type inference, schema variants, subset-aware aggregation, validation rules, and integration behavior.
+The test suite covers format detection, field extraction, type inference, schema variants, subset-aware aggregation, validation rules, the command line, and end-to-end runs.
 
-CLI tests can be added separately to verify command invocation, invalid arguments, and error handling.
+### Test fixtures
+
+Shared fixtures live in `tests/conftest.py`:
+
+| Fixture | Provides |
+| --- | --- |
+| `sample_data_dir` | A small folder with one file per format and structure, plus an empty file and an NDJSON file with an invalid line |
+| `scenario_dir` | The 14 scenarios from `examples/generate_files.py`, such as nullable CSV, ragged rows, TSV, nested JSON and fixed-width text |
+| `variant_dir` | Two CSV files with different columns |
+| `write_file` | Writes a text file into the test's temporary folder |
+| `run_engine` | Runs scan, and optionally aggregation, and returns the output folder and written files |
+| `load_json` | Reads a JSON file |
+| `file_schema`, `make_payload` | Build aggregator input without touching the disk |
+| `cli_runner` | A Click test runner |
 
 ## Design Principles
 
@@ -276,8 +315,9 @@ CLI tests can be added separately to verify command invocation, invalid argument
 
 - Format detection is heuristic and may be ambiguous for files with misleading extensions or irregular content.
 - Type inference depends on the values observed during scanning; a sample may not represent every possible value.
-- Nested JSON objects and arrays may require recursive schema inference for comprehensive nested contracts.
-- Fixed-width text, binary formats, XML, Parquet, Excel, and other specialized formats require dedicated detection and parsing support.
+- Nested JSON objects and arrays are not inferred recursively. A nested object is reported as a single top-level field and its type is not described accurately.
+- Fixed-width text is detected, but its fields are not extracted.
+- Binary formats, XML, Parquet, Excel, and other specialized formats require dedicated detection and parsing support.
 - Schema fingerprints depend on which structural properties are included. Changes to delimiter, header interpretation, field types, or nested structure may affect variant grouping.
 - Successful unit tests demonstrate the tested behavior, not universal correctness across all possible datasets.
 

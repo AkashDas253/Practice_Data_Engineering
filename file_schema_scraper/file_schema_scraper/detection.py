@@ -7,6 +7,16 @@ from pathlib import Path
 from .core import Component, registry
 
 DELIMITERS = [",", "\t", "|", ";"]
+KEY_VALUE_CELL = re.compile(r"^\s*[\w.-]+\s*=")
+
+
+def rows_are_key_value(rows: list) -> bool:
+    matching = sum(
+        1 for row in rows
+        if row and all(KEY_VALUE_CELL.match(cell) for cell in row)
+    )
+    return matching / len(rows) >= 0.8
+
 
 def detect_text_structure(text: str) -> dict:
     lines = [
@@ -35,7 +45,7 @@ def detect_text_structure(text: str) -> dict:
             continue
 
         widths = [len(row) for row in rows]
-        if not widths or widths[0] < 2:
+        if not widths or widths[0] < 2 or rows_are_key_value(rows):
             continue
 
         consistent = sum(

@@ -1,19 +1,19 @@
 from abc import ABC, abstractmethod
-import pyarrow as pa
-import duckdb
+
+from schema_comparator.models import Schema
+
 
 class BaseReader(ABC):
-    """Abstract interface for dataset readers."""
+    """Reads the schema of one source into the common Schema model."""
 
-    def __init__(self, source_path: str):
-        self.source_path = source_path
+    def __init__(self, source: str):
+        self.source = source
+
+    @property
+    @abstractmethod
+    def name(self) -> str:
+        """Stable identifier used to key snapshots; never contains credentials."""
 
     @abstractmethod
-    def get_schema(self) -> pa.Schema:
-        """Extracts PyArrow schema metadata without scanning row bodies."""
-        pass
-
-    @abstractmethod
-    def get_relation(self, conn: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyRelation:
-        """Registers source with DuckDB connection and returns a DuckDB relation."""
-        pass
+    def read_schema(self) -> Schema:
+        """Return every table (or sheet) of the source with its columns."""

@@ -4,29 +4,25 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "schema-comparator"
-version = "0.1.0"
-description = "Schema-aware tabular dataset comparison, schema drift detection, and CDC engine."
+version = "0.2.0"
+description = "Local schema snapshot, drift and change-history tracker for databases and supplied schema contracts."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = [
-    "pyarrow>=14.0.0",
-    "duckdb>=0.9.0",
-    "click>=8.1.0",
-    "rich>=13.0.0",
-    "pydantic>=2.0.0"
-]
+dependencies = ["click>=8.1"]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=7.0.0",
-    "pytest-cov>=4.0.0"
-]
+mysql = ["pymysql>=1.1"]
+postgres = ["psycopg[binary]>=3.1"]
+dev = ["pytest>=7.0", "pytest-cov>=4.0"]
 
 [project.scripts]
 schema-comparator = "schema_comparator.cli:main"
 
+[tool.setuptools.packages.find]
+include = ["schema_comparator*"]
+
 [tool.pytest.ini_options]
 minversion = "7.0"
-addopts = "-v --cov=schema_comparator"
+addopts = "-q"
 testpaths = ["tests"]
 pythonpath = ["."]

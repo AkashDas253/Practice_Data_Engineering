@@ -1,0 +1,14 @@
+output:
+  path: output/trades.parquet
+  compression: snappy
+
+rows: 5000
+batch_size: 1000
+
+columns:
+  - {name: trade_id, type: sequence, start: 1}
+  - {name: symbol, type: category, values: [RELIANCE, TCS, INFY, HDFCBANK, ITC], weights: [3, 3, 2, 3, 2]}
+  - {name: side, type: category, values: [buy, sell]}
+  - {name: quantity, type: int, min: 1, max: 500}
+  - {name: price, type: float, min: 200, max: 4000, decimals: 2}
+  - {name: trade_time, type: timestamp, start: 2025-06-02 09:15:00, end: 2025-06-02 15:30:00}

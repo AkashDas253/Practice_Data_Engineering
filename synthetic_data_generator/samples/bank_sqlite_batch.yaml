@@ -1,0 +1,17 @@
+output:
+  path: output/bank.db
+  table: transactions
+  if_exists: replace
+
+rows: 2000
+batch_size: 500
+
+columns:
+  - {name: txn_id, type: sequence, start: 1}
+  - {name: account_id, type: int, min: 1000, max: 1200}
+  - {name: txn_type, type: category, values: [deposit, withdrawal, transfer, payment], weights: [20, 25, 20, 35]}
+  - {name: channel, type: category, values: [atm, upi, card, netbanking]}
+  - {name: amount, type: float, min: 10, max: 25000, decimals: 2}
+  - {name: is_flagged, type: bool, true_rate: 0.02}
+  - {name: txn_time, type: timestamp, start: 2025-01-01 00:00:00, end: 2025-12-31 23:59:59}
+  - {name: reference, type: uuid, null_rate: 0.05}

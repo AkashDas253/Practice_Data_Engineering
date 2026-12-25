@@ -1,0 +1,17 @@
+output:
+  path: output/sales.duckdb
+  table: sales
+  if_exists: replace
+
+rows: 3000
+batch_size: 1000
+
+columns:
+  - {name: sale_id, type: sequence, start: 1}
+  - {name: product_id, type: int, min: 1, max: 80}
+  - {name: region, type: category, values: [north, south, east, west], weights: [2, 3, 2, 3]}
+  - {name: quantity, type: int, min: 1, max: 10}
+  - {name: unit_price, type: float, min: 20, max: 2000, decimals: 2}
+  - {name: discount, type: float, min: 0, max: 0.3, decimals: 2}
+  - {name: sale_date, type: date, start: 2025-01-01, end: 2025-12-31}
+  - {name: is_returned, type: bool, true_rate: 0.05}

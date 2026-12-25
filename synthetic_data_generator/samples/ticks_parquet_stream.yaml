@@ -1,0 +1,14 @@
+output:
+  directory: output/ticks
+  compression: snappy
+
+rate: 25
+events: 100
+rows_per_file: 25
+
+columns:
+  - {name: tick_id, type: sequence}
+  - {name: event_time, type: event_time}
+  - {name: symbol, type: category, values: [RELIANCE, TCS, INFY, HDFCBANK, ITC]}
+  - {name: price, type: float, min: 200, max: 4000, decimals: 2}
+  - {name: volume, type: int, min: 1, max: 2000}

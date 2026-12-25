@@ -1,0 +1,14 @@
+output:
+  path: output/customers.json
+  format: array
+
+rows: 500
+
+columns:
+  - {name: customer_id, type: sequence, start: 1}
+  - {name: segment, type: category, values: [retail, premium, business], weights: [70, 20, 10]}
+  - {name: country, type: category, values: [IN, US, GB, DE], weights: [60, 20, 10, 10]}
+  - {name: credit_limit, type: float, min: 10000, max: 500000, decimals: 0}
+  - {name: signup_date, type: date, start: 2020-01-01, end: 2025-12-31}
+  - {name: is_active, type: bool, true_rate: 0.85}
+  - {name: referral_id, type: uuid, null_rate: 0.6}

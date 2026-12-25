@@ -1,0 +1,15 @@
+output:
+  directory: output/payments
+  format: ndjson
+
+rate: 25
+events: 100
+rows_per_file: 25
+
+columns:
+  - {name: payment_id, type: sequence, start: 5000}
+  - {name: event_time, type: event_time}
+  - {name: method, type: category, values: [upi, card, netbanking, wallet], weights: [50, 30, 10, 10]}
+  - {name: amount, type: float, min: 5, max: 15000, decimals: 2}
+  - {name: status, type: category, values: [success, failed, pending], weights: [90, 7, 3]}
+  - {name: merchant_id, type: int, min: 1, max: 60}

@@ -1,0 +1,33 @@
+output:
+  bootstrap_servers: localhost:9092
+  topic: clicks
+  key_column: user_id
+  acks: all
+
+rate: 0
+events: 50
+
+columns:
+  - name: event_id
+    type: sequence
+  - name: event_time
+    type: event_time
+  - name: user_id
+    type: int
+    min: 1
+    max: 200
+  - name: page
+    type: category
+    values: [home, search, product, cart, checkout]
+    weights: [5, 4, 4, 2, 1]
+  - name: duration_ms
+    type: float
+    min: 20
+    max: 4000
+    decimals: 1
+  - name: is_new_session
+    type: bool
+    true_rate: 0.2
+  - name: session_id
+    type: uuid
+    null_rate: 0.05
